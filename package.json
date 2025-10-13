@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@igniter-js/core": "^0.2.80",
+    "zod": "^4.1.12"
+  }
+}

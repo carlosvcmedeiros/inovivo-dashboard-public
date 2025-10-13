@@ -1,0 +1,36 @@
+# OS & editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+novo_venv/
+
+# Environment files (secrets)
+.env
+.env.*
+.env.local
+
+# Node
+node_modules/
+
+# Build/Dist
+dist/
+build/
+
+# Generated data & checkpoints
+*checkpoint*.json
+paginas_*.json
+pedidos_*.json
+pedidos_detalhes*.json
+payload_test/*.ndjson
+
+# Logs
+*.log

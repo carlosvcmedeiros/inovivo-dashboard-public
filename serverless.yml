@@ -36,6 +36,7 @@ functions:
       - schedule: rate(40 minutes)
 
 package:
+  individually: true
   patterns:
     - '!venv/**'
     - '!novo_venv/**'
@@ -49,13 +50,14 @@ package:
     - 'lambda_handler.py'
     - 'requirements.txt'
 
-# Caso use o plugin de requirements do Serverless, descomente abaixo e instale via npm:
-# plugins:
-#   - serverless-python-requirements
-# custom:
-#   pythonRequirements:
-#     zip: true
-#     slim: true
-#     noDeploy:
-#       - boto3
-#       - botocore
+plugins:
+  - serverless-python-requirements
+custom:
+  pythonRequirements:
+    zip: true
+    slim: true
+    layer: true
+    dockerizePip: false
+    noDeploy:
+      - boto3
+      - botocore

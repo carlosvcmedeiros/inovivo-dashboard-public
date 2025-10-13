@@ -25,6 +25,7 @@ node_modules/
 dist/
 build/
 .serverless/
+.requirements.zip
 
 # Generated data & checkpoints
 *checkpoint*.json

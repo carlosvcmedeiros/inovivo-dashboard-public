@@ -20,8 +20,18 @@ provider:
     DRY_RUN: ${env:DRY_RUN, 'false'}
 
 functions:
-  orchestrate:
+  orchestrateMg:
     handler: lambda_handler.handler
+    environment:
+      BASE: MG
+      BASES: ''
+    events:
+      - schedule: rate(40 minutes)
+  orchestrateSp:
+    handler: lambda_handler.handler
+    environment:
+      BASE: SP
+      BASES: ''
     events:
       - schedule: rate(40 minutes)
 

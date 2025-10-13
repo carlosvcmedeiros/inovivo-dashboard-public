@@ -24,6 +24,7 @@ node_modules/
 # Build/Dist
 dist/
 build/
+.serverless/
 
 # Generated data & checkpoints
 *checkpoint*.json

@@ -1,0 +1,51 @@
+service: inovivo-src-dashboard
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: sa-east-1
+  timeout: 900 # 15 minutos, suficiente para lotes médios
+  environment:
+    SUPABASE_URL: ${env:SUPABASE_URL}
+    SUPABASE_ANON_KEY: ${env:SUPABASE_ANON_KEY}
+    TOKEN_TINY_MG: ${env:TOKEN_TINY_MG}
+    TOKEN_TINY_SP: ${env:TOKEN_TINY_SP}
+    BASE: ${env:BASE, 'MG'}
+    DATA_INICIAL: ${env:DATA_INICIAL, '01/09/2025'}
+    DATA_FINAL: ${env:DATA_FINAL, '30/09/2025'}
+    MAX_PAGINAS: ${env:MAX_PAGINAS, '3'}
+    BATCH_SIZE: ${env:BATCH_SIZE, '2000'}
+    SKIP_ITEMS_EXISTS: ${env:SKIP_ITEMS_EXISTS, 'true'}
+    DRY_RUN: ${env:DRY_RUN, 'false'}
+
+functions:
+  orchestrate:
+    handler: lambda_handler.handler
+    events:
+      - schedule: rate(40 minutes)
+
+package:
+  patterns:
+    - '!venv/**'
+    - '!novo_venv/**'
+    - '!**/*.log'
+    - '!payload_test/**'
+    - '!**/*checkpoint*.json'
+    - 'api_client.py'
+    - 'index_proccess.py'
+    - 'ingest_ijson_async.py'
+    - 'supabase_config.py'
+    - 'lambda_handler.py'
+    - 'requirements.txt'
+
+# Caso use o plugin de requirements do Serverless, descomente abaixo e instale via npm:
+# plugins:
+#   - serverless-python-requirements
+# custom:
+#   pythonRequirements:
+#     zip: true
+#     slim: true
+#     noDeploy:
+#       - boto3
+#       - botocore

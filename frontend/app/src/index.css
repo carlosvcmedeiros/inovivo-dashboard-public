@@ -1,0 +1,367 @@
+@import "tailwindcss";
+/* Referências removidas temporariamente para resolver erro de ordenação do @import */
+
+/* Base app styles */
+:root {
+  color-scheme: light dark;
+  /* Tema claro com acento #46ECD5 e suporte a glassmorphism */
+  --background: 0 0% 100%;
+  /* #6B6B6B em HSL: cinza moderno e suave */
+  --foreground: 0 0% 42%;
+  /* Leve tom acinzentado para destacar cards do fundo */
+  --card: 0 0% 97%;
+  --card-foreground: 0 0% 42%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 0 0% 55%;
+  --primary: 172 70% 60%; /* #46ECD5 */
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 0 0% 42%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 172 70% 60%;
+  /* Spotlight vars (controladas via JS) */
+  --spotlight-x: 50%;
+  --spotlight-y: 70%;
+  --spotlight-size: 1500px;
+}
+body {
+  /* Fundo com degradês estáticos: topo (header) e rodapé — mais aberto */
+  background:
+    /* brilho do header mais amplo */
+    radial-gradient(1400px 640px at 50% -200px,
+      rgba(89, 238, 218, 0.32) 0%,
+      rgba(89, 238, 218, 0.16) 42%,
+      rgba(89, 238, 218, 0.00) 85%
+    ),
+    /* brilho do rodapé subindo mais amplo */
+    radial-gradient(1800px 900px at 50% 100%,
+      rgba(89, 238, 218, 0.24) 0%,
+      rgba(89, 238, 218, 0.12) 50%,
+      rgba(89, 238, 218, 0.00) 95%
+    ),
+    hsl(var(--background));
+  /* Fundo fixo para não acompanhar o cursor/scroll */
+  background-attachment: fixed;
+  color: hsl(var(--foreground));
+  min-height: 100vh;
+  font-weight: 300; /* fontes mais finas, aparência moderna */
+}
+
+.dark {
+  /* Mantém o mesmo tema do :root para consistência */
+  --background: 220 24% 12%;
+  --foreground: 210 40% 98%;
+  --card: 220 24% 16%;
+  --card-foreground: 210 40% 96%;
+  --muted: 220 15% 20%;
+  --muted-foreground: 215 20% 70%;
+  --primary: 172 70% 60%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 220 15% 18%;
+  --secondary-foreground: 210 40% 92%;
+  --border: 220 15% 18%;
+  --input: 220 15% 18%;
+  --ring: 172 70% 60%;
+}
+
+/* css.glass style (https://github.com/miketromba/css.glass)
+   Aplicado aos cards via classe .glass-card para reproduzir o efeito glassmorphism
+   Padrão: fundo semitransparente, blur no backdrop, borda e sombra suave */
+.glass-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 14px 50px rgba(0, 0, 0, 0.26),
+    0 8px 24px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -12px 30px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(160%) contrast(108%) brightness(106%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%) contrast(108%) brightness(106%);
+  background-clip: padding-box;
+}
+
+.glass-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(120px 180px at 12% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(120deg, rgba(89, 238, 218, 0.12) 0%, rgba(89, 238, 218, 0) 35%);
+  opacity: 0.75;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  z-index: 0;
+}
+
+.glass-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.09) 55%, rgba(255, 255, 255, 0) 100%);
+  opacity: 0.35;
+  filter: blur(0.6px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glass-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Superfície de vidro para campos menores (inputs/botões) */
+.glass-field {
+  background: rgba(255, 255, 255, 0.30);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(14px) saturate(150%) contrast(106%) brightness(105%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%) contrast(106%) brightness(105%);
+}
+.glass-field:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+.glass-field:focus {
+  outline: none;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+/* Popover/dropdown com vidro intenso e refração */
+.glass-popover {
+  /* posição controlada por classes utilitárias (absolute/fixed) */
+  /* Não força overflow aqui para permitir que utilitários Tailwind como
+     `overflow-auto` funcionem nos dropdowns longos. */
+  /* overflow: hidden; */
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78); /* fosco mais forte: só refração de luz, sem leitura do fundo */
+  border: 1px solid rgba(255, 255, 255, 0.55); /* borda mais brilhante */
+  box-shadow:
+    0 22px 70px rgba(0, 0, 0, 0.22),
+    0 10px 26px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  backdrop-filter: blur(144px) saturate(160%) contrast(102%) brightness(102%);
+  -webkit-backdrop-filter: blur(144px) saturate(160%) contrast(102%) brightness(102%);
+}
+.glass-popover::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(120px 180px at 14% 0%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(120deg, rgba(89, 238, 218, 0.12) 0%, rgba(89, 238, 218, 0) 35%);
+  opacity: 0.42;
+  pointer-events: none;
+  mix-blend-mode: normal;
+  z-index: 0;
+}
+.glass-popover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.18) 55%, rgba(255, 255, 255, 0) 100%);
+  opacity: 0.80;
+  filter: blur(9px);
+  pointer-events: none;
+  z-index: 0;
+}
+.glass-popover > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Overlay de tela inteira para modais (calendário sobre os cards) */
+.glass-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(64px) saturate(100%);
+  -webkit-backdrop-filter: blur(64px) saturate(100%);
+}
+
+/* Modal de calendário com vidro intenso e sombras destacadas */
+.glass-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.32),
+    0 14px 36px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.60);
+  backdrop-filter: blur(20px) saturate(170%) contrast(110%) brightness(106%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%) contrast(110%) brightness(106%);
+  z-index: 60;
+}
+
+/* Tema do react-day-picker com acento turquesa #59EEDA */
+/* Aplicado diretamente no elemento root (.rdp-root) via className */
+.calendar-theme {
+  /* Cor principal (afeta círculos de início/fim do range, hoje e ícones) */
+  --rdp-accent-color: #59EEDA;
+  --rdp-accent-color-dark: #083b36;
+  /* Fundo do intervalo (dias no meio) */
+  --rdp-accent-background-color: #D4FFFF;
+  --rdp-range_middle-background_color: #D4FFFF; /* compat */
+  --rdp-range_middle-background-color: #D4FFFF;
+  /* Define explicitamente as cores dos círculos de início/fim do range */
+  --rdp-range_start-date-background-color: #59EEDA;
+  --rdp-range_end-date-background-color: #59EEDA;
+  --rdp-range_start-color: #083b36;
+  --rdp-range_end-color: #083b36;
+  /* Remove a borda padrão aplicada pela lib nos dias selecionados */
+  --rdp-selected-border: none;
+  /* Garante espaço para dois meses lado a lado */
+  min-width: 640px;
+}
+/* Garante que as variáveis sejam definidas diretamente no elemento root do DayPicker */
+.calendar-theme .rdp-root {
+  --rdp-accent-color: #59EEDA;
+  --rdp-accent-color-dark: #083b36;
+  --rdp-accent-background-color: #D4FFFF;
+  --rdp-range_middle-background_color: #D4FFFF;
+  --rdp-range_middle-background-color: #D4FFFF;
+  --rdp-range_start-date-background-color: #59EEDA;
+  --rdp-range_end-date-background-color: #59EEDA;
+  --rdp-range_start-color: #083b36;
+  --rdp-range_end-color: #083b36;
+  --rdp-selected-border: none;
+}
+/* Container interno do DayPicker */
+.calendar-theme .rdp {
+  min-width: 640px;
+}
+/* Mantém os meses na mesma linha */
+.calendar-theme .rdp-months {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 18px;
+}
+/* Impede que cada mês encolha e quebre para baixo */
+.calendar-theme .rdp-month {
+  flex: 0 0 auto;
+}
+/* V9: selecionado e início/fim do range com botão interno */
+.calendar-theme .rdp-selected .rdp-day_button,
+.calendar-theme .rdp-range_start .rdp-day_button,
+.calendar-theme .rdp-range_end .rdp-day_button {
+  background: #59EEDA !important; /* cor da bolinha */
+  background-image: none !important;
+  color: #083b36 !important;
+  border-radius: var(--rdp-day_button-border-radius) !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+/* Cobertura por atributo para garantir a cor em versões com aria-selected */
+.calendar-theme .rdp-day_button[aria-selected="true"] {
+  background: #59EEDA !important;
+  color: #083b36 !important;
+}
+/* Compatibilidade com variação anterior de classes (.rdp-day_*) */
+.calendar-theme .rdp-day_selected,
+.calendar-theme .rdp-day_range_start,
+.calendar-theme .rdp-day_range_end {
+  background: #59EEDA !important;
+  background-image: none !important;
+  color: #083b36 !important;
+  border-radius: var(--rdp-day_button-border-radius) !important;
+  box-shadow: none !important;
+}
+
+/* Compatibilidade com variações da lib que usam .rdp-button */
+.calendar-theme .rdp-day_selected .rdp-button,
+.calendar-theme .rdp-day_range_start .rdp-button,
+.calendar-theme .rdp-day_range_end .rdp-button {
+  background: #59EEDA !important;
+  background-image: none !important;
+  color: #083b36 !important;
+  border-radius: var(--rdp-day_button-border-radius) !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+.calendar-theme .rdp-range_middle {
+  background-color: #D4FFFF !important;
+  background-image: none !important;
+}
+.calendar-theme .rdp-button:hover:not([disabled]) {
+  background-image: none;
+}
+.calendar-theme .rdp-nav_button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: 9999px;
+  box-shadow: none;
+}
+.calendar-theme .rdp-chevron { fill: #59EEDA !important; }
+.calendar-theme .rdp-caption_label { color: hsl(var(--foreground)); }
+
+/* Liquid glass: ambient noise overlay + spotlight following cursor */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  /* fine noise texture (SVG) for subtle surface grain */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 140px 140px;
+  mix-blend-mode: soft-light;
+  opacity: 0.10;
+  z-index: 0;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  /* liquid spotlight tint, driven by CSS vars set in JS */
+  background:
+    radial-gradient(
+      900px 600px at var(--spotlight-x) var(--spotlight-y),
+      rgba(89, 238, 218, 0.30) 0%,
+      rgba(89, 238, 218, 0.12) 45%,
+      rgba(89, 238, 218, 0.00) 75%
+    ),
+    radial-gradient(
+      540px 360px at calc(var(--spotlight-x) + 120px) calc(var(--spotlight-y) - 80px),
+      rgba(255, 255, 255, 0.30) 0%,
+      rgba(255, 255, 255, 0.06) 55%,
+      rgba(255, 255, 255, 0.00) 85%
+    );
+  filter: blur(24px) saturate(115%);
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+  z-index: 0;
+}
+
+/* Scrollbar sutil para manter vibe de vidro */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.55); }

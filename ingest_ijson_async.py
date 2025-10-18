@@ -210,6 +210,38 @@ async def fetch_existing_product_codes(client: httpx.AsyncClient, codes: Set[str
     return existing
 
 
+async def fetch_existing_orders_map(client: httpx.AsyncClient, ids: Set[str]) -> Dict[str, Dict[str, Any]]:
+    """Retorna um mapa id -> registro existente com campos relevantes para reconciliação.
+    Busca em chunks para evitar URLs muito longas.
+    """
+    result: Dict[str, Dict[str, Any]] = {}
+    if not ids:
+        return result
+    base_url = f"{SUPABASE_URL}/rest/v1/pedidos"
+    ids_list = [i for i in ids if i]
+    chunk_size = 200
+    for i in range(0, len(ids_list), chunk_size):
+        chunk = ids_list[i:i + chunk_size]
+        vals = ",".join(f'"{oid}"' for oid in chunk)
+        params = {
+            "select": "id,situacao,total_pedido,data_faturamento,updated_at",
+            "id": f"in.({vals})",
+            "limit": str(len(chunk)),
+        }
+        resp = await client.get(base_url, headers=HEADERS, params=params)
+        if resp.status_code >= 300:
+            continue
+        try:
+            data = resp.json()
+        except Exception:
+            data = []
+        for row in data:
+            oid = str(row.get("id") or "").strip()
+            if oid:
+                result[oid] = row
+    return result
+
+
 def ensure_dir(path: str) -> None:
     os.makedirs(path, exist_ok=True)
 
@@ -245,7 +277,7 @@ class PayloadWriter:
             pass
 
 
-async def process_file_async(input_path: str, batch_size: int = 2000, skip_existing_items: bool = True, dry_run: bool = False, out_dir: str = "payload_out", limit: Optional[int] = None) -> None:
+async def process_file_async(input_path: str, batch_size: int = 2000, skip_existing_items: bool = True, dry_run: bool = False, out_dir: str = "payload_out", limit: Optional[int] = None, force_update_pedidos: bool = False) -> None:
     if not SUPABASE_URL or not SUPABASE_KEY:
         print("⚠️ Aviso: SUPABASE_URL/SUPABASE_ANON_KEY não definidos. Modo dry-run permitido.")
         if not dry_run:
@@ -308,7 +340,57 @@ async def process_file_async(input_path: str, batch_size: int = 2000, skip_exist
                     clientes_to_send = [c for c in clientes_batch if c and c.get("cpf_cnpj")]
                     if clientes_to_send:
                         c_sent = await upsert_batch(client, "clientes", clientes_to_send, "cpf_cnpj")
-                    p_sent = await upsert_batch(client, "pedidos", pedidos_batch, "id")
+                    # Reconciliação de pedidos existentes: atualiza somente quando houver mudança de situação/valor/data
+                    pedidos_to_send = pedidos_batch
+                    if force_update_pedidos:
+                        # Força envio de todos os pedidos, sobrescrevendo situação mesmo quando igual
+                        print("⚙️ Forçando update de pedidos (sem reconciliação)")
+                    else:
+                        try:
+                            ids_in_batch: Set[str] = {str(p.get("id") or "").strip() for p in pedidos_batch if p.get("id")}
+                            existing_map = await fetch_existing_orders_map(client, ids_in_batch)
+                            changed_or_new: List[Dict[str, Any]] = []
+                            status_changes = 0
+                            total_changes = 0
+                            faturamento_date_changes = 0
+                            new_orders = 0
+                            for p in pedidos_batch:
+                                oid = str(p.get("id") or "").strip()
+                                if not oid:
+                                    changed_or_new.append(p)
+                                    continue
+                                existing = existing_map.get(oid)
+                                if not existing:
+                                    # novo pedido
+                                    changed_or_new.append(p)
+                                    new_orders += 1
+                                    continue
+                                # Compara campos críticos
+                                def norm_money(v: Any) -> str:
+                                    try:
+                                        return to_money(v)
+                                    except Exception:
+                                        return str(v or "0.00")
+                                changed = False
+                                if str(existing.get("situacao") or "") != str(p.get("situacao") or ""):
+                                    changed = True
+                                    status_changes += 1
+                                elif norm_money(existing.get("total_pedido")) != norm_money(p.get("total_pedido")):
+                                    changed = True
+                                    total_changes += 1
+                                elif str(existing.get("data_faturamento") or "") != str(p.get("data_faturamento") or ""):
+                                    changed = True
+                                    faturamento_date_changes += 1
+                                if changed:
+                                    changed_or_new.append(p)
+                            pedidos_to_send = changed_or_new
+                            print(
+                                f"🔄 Reconciliação: novos={new_orders} | status_alterado={status_changes} | total_alterado={total_changes} | data_faturamento_alterada={faturamento_date_changes}"
+                            )
+                        except Exception as _:
+                            # Em caso de erro na reconciliação, envia lote completo para garantir consistência
+                            pedidos_to_send = pedidos_batch
+                    p_sent = await upsert_batch(client, "pedidos", pedidos_to_send, "id")
 
                     # itens: inserção apenas; opcionalmente evita duplicar se já houver itens para o pedido
                     if itens_batch:
@@ -396,5 +478,6 @@ if __name__ == "__main__":
     parser.add_argument("--dry-run", action="store_true", default=False)
     parser.add_argument("--out-dir", default="payload_out")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--force-update-pedidos", action="store_true", default=False)
     args = parser.parse_args()
-    asyncio.run(process_file_async(args.path, args.batch, skip_existing_items=args.skip_items_exists, dry_run=args.dry_run, out_dir=args.out_dir, limit=args.limit))
+    asyncio.run(process_file_async(args.path, args.batch, skip_existing_items=args.skip_items_exists, dry_run=args.dry_run, out_dir=args.out_dir, limit=args.limit, force_update_pedidos=args.force_update_pedidos))

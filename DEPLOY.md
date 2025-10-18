@@ -96,3 +96,19 @@ sls deploy
 - Timeout: reduza `MAX_PAGINAS_*` ou `BATCH_SIZE`, aumente memória
 - Erro Supabase: confirme `SUPABASE_URL` e `SUPABASE_ANON_KEY` corretos
 - Erros Tiny: verifique tokens e filtros de data; reexecutar com menos páginas
+
+## Frontend (SPA estática)
+Para evitar interferir nos deploys das Lambdas, o frontend fica em `frontend/` e é explicitamente excluído do pacote do Serverless (`!frontend/**`).
+
+### Como usar localmente
+1. Edite `frontend/config.js` e informe `url` e `anonKey` do seu projeto Supabase.
+2. Suba um servidor estático local (ex.: `python3 -m http.server 5173` dentro de `frontend/`).
+3. Acesse `http://localhost:5173/` e clique em "Carregar pedidos".
+
+### Como publicar (opções)
+- `S3 Static Website` + `CloudFront`: faça upload dos arquivos de `frontend/` para um bucket S3, habilite website hosting e distribua via CloudFront.
+- `Netlify/Vercel`: crie um projeto apontando para a pasta `frontend/` e faça o deploy.
+
+### Segurança
+- Ative RLS no Supabase e crie políticas de leitura apropriadas para as tabelas consumidas pelo front (`pedidos`, `clientes`, etc.).
+- Nunca commite chaves reais; use variáveis de ambiente ou injeção em tempo de build conforme seu provedor de hospedagem.

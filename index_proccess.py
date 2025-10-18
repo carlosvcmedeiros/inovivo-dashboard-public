@@ -71,6 +71,11 @@ def processar_pedidos_por_indice(ids: List[Union[int, str]],
             attempt = 0
             print(f"➡️ [{i+1}/{total}] Processando ID={pid} (índice {i})")
 
+            # Pular se já consta no checkpoint carregado
+            if str(pid) in resultados:
+                print(f"⏭️ ID={pid} já está no checkpoint. Pulando.")
+                continue
+
             while attempt < max_retries:
                 try:
                     bruto = get_order_data_by_id(BASE_URL, ENDPOINT_OBTER, pid, token, timeout=20, session=session)

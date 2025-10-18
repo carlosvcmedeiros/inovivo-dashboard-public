@@ -7,46 +7,92 @@ provider:
   region: sa-east-1
   timeout: 900 # 15 minutos, suficiente para lotes médios
   environment:
-    SUPABASE_URL: ${env:SUPABASE_URL}
-    SUPABASE_ANON_KEY: ${env:SUPABASE_ANON_KEY}
-    TOKEN_TINY_MG: ${env:TOKEN_TINY_MG}
-    TOKEN_TINY_SP: ${env:TOKEN_TINY_SP}
+    SUPABASE_URL: ${env:SUPABASE_URL, ''}
+    SUPABASE_ANON_KEY: ${env:SUPABASE_ANON_KEY, ''}
+    TOKEN_TINY_MG: ${env:TOKEN_TINY_MG, ''}
+    TOKEN_TINY_SP: ${env:TOKEN_TINY_SP, ''}
     BASE: ${env:BASE, 'MG'}
     DATA_INICIAL: ${env:DATA_INICIAL, '01/09/2025'}
     DATA_FINAL: ${env:DATA_FINAL, '30/09/2025'}
-    MAX_PAGINAS: ${env:MAX_PAGINAS, '3'}
-    BATCH_SIZE: ${env:BATCH_SIZE, '2000'}
-    SKIP_ITEMS_EXISTS: ${env:SKIP_ITEMS_EXISTS, 'true'}
+    MAX_PAGINAS: ${env:MAX_PAGINAS, '1'}
+    BATCH_SIZE: ${env:BATCH_SIZE, '1000'}
+    SKIP_ITEMS_EXISTS: ${env:SKIP_ITEMS_EXISTS, 'false'}
     DRY_RUN: ${env:DRY_RUN, 'false'}
+    CHECKPOINT_BUCKET: ${env:CHECKPOINT_BUCKET, ''}
+    CHECKPOINT_PREFIX: ${env:CHECKPOINT_PREFIX, 'checkpoints'}
 
 functions:
+  reprocessSp:
+    handler: reprocess_sp.handler
+    layers:
+      - { Ref: PythonRequirementsLambdaLayer }
+    description: "Reprocessa pedidos por período na base SP (invocação manual)"
+    environment:
+      BASE: SP
+    # Sem eventos agendados; use invocação manual com variáveis de ambiente
+  reprocessMg:
+    handler: reprocess_mg.handler
+    layers:
+      - { Ref: PythonRequirementsLambdaLayer }
+    description: "Reprocessa pedidos por período na base MG (invocação manual)"
+    environment:
+      BASE: MG
+    # Sem eventos agendados; use invocação manual com variáveis de ambiente
   orchestrateMg:
     handler: lambda_handler.handler
+    layers:
+      - { Ref: PythonRequirementsLambdaLayer }
     environment:
       BASE: MG
       BASES: ''
     events:
-      - schedule: rate(40 minutes)
+      - schedule:
+          rate: cron(0 9 * * ? *) # 06:00 BRT (UTC-3)
+          enabled: true
+          input:
+            bases:
+              - MG
   orchestrateSp:
     handler: lambda_handler.handler
+    layers:
+      - { Ref: PythonRequirementsLambdaLayer }
     environment:
       BASE: SP
       BASES: ''
     events:
-      - schedule: rate(40 minutes)
+      - schedule:
+          rate: cron(30 9 * * ? *) # 06:30 BRT (UTC-3)
+          enabled: true
+          input:
+            bases:
+              - SP
+  orchestrateManual:
+    handler: lambda_handler.handler
+    layers:
+      - { Ref: PythonRequirementsLambdaLayer }
+    description: "Reprocessa pedidos por período para todas as bases (invocação manual)"
+    environment:
+      BASES: 'MG,SP'
+    # Sem eventos agendados; invocação manual via console/API
 
 package:
   individually: true
   patterns:
+    - '!.venv/**'
     - '!venv/**'
     - '!novo_venv/**'
+    - '!node_modules/**'
+    - '!**/*.json'
     - '!**/*.log'
     - '!payload_test/**'
+    - '!frontend/**'
     - '!**/*checkpoint*.json'
     - 'api_client.py'
     - 'index_proccess.py'
     - 'ingest_ijson_async.py'
     - 'supabase_config.py'
+    - 'reprocess_sp.py'
+    - 'reprocess_mg.py'
     - 'lambda_handler.py'
     - 'requirements.txt'
 
@@ -54,7 +100,7 @@ plugins:
   - serverless-python-requirements
 custom:
   pythonRequirements:
-    zip: true
+    zip: false
     slim: true
     layer: true
     dockerizePip: false

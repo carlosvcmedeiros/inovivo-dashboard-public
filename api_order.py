@@ -437,7 +437,7 @@ if __name__ == "__main__":
     TOKEN = os.getenv("TOKEN_TINY_SP")
     ENDPOINT_PESQUISA = "/api2/pedidos.pesquisa.php"
 
-    filtros = {"dataInicial": "01/09/2025", "dataFinal": "30/09/2025"}
+    filtros = {}
 
     caminho_checkpoint = "pedidos_checkpoint_setembro_2025.json"
     caminho_saida_final = "/Users/carlosmedeiros/Documents/Documents - MacBook Pro de Carlos/Inovivo/src_dashboard/pedidos_setembro_2025.json"

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inovivo - Dashboard de Pedidos</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 16px; }
+      header { display: flex; align-items: center; gap: 12px; }
+      h1 { font-size: 20px; margin: 0; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+      input, select, button { padding: 8px; font-size: 14px; }
+      button { cursor: pointer; }
+      .status { margin: 8px 0; font-size: 13px; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid #ccc; padding: 8px; font-size: 13px; }
+      th { background: #f4f4f4; }
+      .empty { padding: 24px; text-align: center; color: #666; }
+      .badge { display: inline-block; padding: 2px 6px; border-radius: 8px; font-size: 12px; background: #eef; }
+      .footer { margin-top: 24px; font-size: 12px; color: #666; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Dashboard de Pedidos (Supabase)</h1>
+      <span class="badge" id="cfgStatus">Configuração pendente</span>
+    </header>
+
+    <div class="controls">
+      <button id="btnLoad">Carregar pedidos</button>
+      <input id="q" type="search" placeholder="Buscar por ID/Cliente (quando disponível)" />
+      <select id="pageSize">
+        <option value="25">25</option>
+        <option value="50" selected>50</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+
+    <div class="status" id="status">Configure SUPABASE_URL e SUPABASE_ANON_KEY em <code>frontend/config.js</code>.</div>
+    <div id="tableWrap"></div>
+
+    <div class="footer">Versão estática. Filtros avançados podem ser adicionados depois.</div>
+
+    <!-- Supabase UMD -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.44.4/dist/umd/supabase.js"></script>
+    <!-- Configuração (edite este arquivo) -->
+    <script src="./config.js"></script>
+    <script>
+      const state = {
+        client: null,
+        hasConfig: false,
+        availableFields: [],
+      };
+
+      function initClient() {
+        try {
+          const cfg = window.SUPABASE_CONFIG || {};
+          const ok = cfg.url && cfg.anonKey && !cfg.url.includes('SEU_PROJETO') && !cfg.anonKey.includes('SUA_ANON_KEY');
+          state.hasConfig = !!ok;
+          const badge = document.getElementById('cfgStatus');
+          badge.textContent = ok ? 'Configuração ok' : 'Configuração pendente';
+          badge.style.background = ok ? '#e6ffe6' : '#ffeeee';
+          if (ok) {
+            state.client = supabase.createClient(cfg.url, cfg.anonKey);
+            document.getElementById('status').textContent = 'Conectado. Clique em "Carregar pedidos"';
+          }
+        } catch (e) {
+          console.error(e);
+          document.getElementById('status').textContent = 'Erro ao inicializar Supabase.';
+        }
+      }
+
+      async function loadPedidos() {
+        const statusEl = document.getElementById('status');
+        const tableWrap = document.getElementById('tableWrap');
+        tableWrap.innerHTML = '';
+        if (!state.hasConfig || !state.client) {
+          statusEl.textContent = 'Configure config.js antes de carregar pedidos.';
+          return;
+        }
+
+        const pageSize = parseInt(document.getElementById('pageSize').value, 10) || 50;
+        statusEl.textContent = 'Carregando...';
+        try {
+          let query = state.client.from('pedidos').select('*').limit(pageSize);
+          // Tenta ordenar por id se existir
+          query = query.order('id', { ascending: false });
+          const { data, error } = await query;
+          if (error) throw error;
+          const rows = Array.isArray(data) ? data : [];
+          if (!rows.length) {
+            statusEl.textContent = 'Nenhum pedido encontrado.';
+            tableWrap.innerHTML = '<div class="empty">Sem dados</div>';
+            return;
+          }
+          statusEl.textContent = `Carregado ${rows.length} registros`;
+          renderTable(rows);
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = 'Erro ao buscar pedidos: ' + (err.message || err);
+        }
+      }
+
+      function renderTable(rows) {
+        const keys = Object.keys(rows[0] || {});
+        state.availableFields = keys;
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        keys.forEach(k => {
+          const th = document.createElement('th');
+          th.textContent = k;
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        rows.forEach(row => {
+          const tr = document.createElement('tr');
+          keys.forEach(k => {
+            const td = document.createElement('td');
+            const val = row[k];
+            td.textContent = val === null || typeof val === 'undefined' ? '' : (typeof val === 'object' ? JSON.stringify(val) : String(val));
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        const wrap = document.getElementById('tableWrap');
+        wrap.innerHTML = '';
+        wrap.appendChild(table);
+      }
+
+      function handleSearch() {
+        const term = document.getElementById('q').value.trim().toLowerCase();
+        if (!term) return; // para versão simples, apenas alerta
+        const statusEl = document.getElementById('status');
+        statusEl.textContent = 'Dica: para busca server-side, filtre por campos específicos (ex.: cliente_nome, id) e reexecute a query.';
+      }
+
+      document.getElementById('btnLoad').addEventListener('click', loadPedidos);
+      document.getElementById('q').addEventListener('change', handleSearch);
+      initClient();
+    </script>
+  </body>
+</html>
